@@ -2,6 +2,18 @@
 // UPPGIFT: använd useLocalStorage<number[]>("favoriter", []) och toggleFavorit (utils/favoriter.ts).
 //   toggla(id) ska göra setFavoriter((prev) => toggleFavorit(prev, id)).
 //   Returnera { favoriter, toggla }. Byt sedan ut raderna i App.tsx mot: const { favoriter, toggla } = useFavoriter();
-export function useFavoriter(): { favoriter: number[]; toggla: (id: number) => void } {
-  return { favoriter: [], toggla: () => {} };
+import { toggleFavorit } from "../utils/favoriter.ts";
+import { useLocalStorage } from "./useLocalStorage.ts";
+
+export function useFavoriter(): {
+  favoriter: number[];
+  toggla: (id: number) => void;
+} {
+  const [favoriter, setFavoriter] = useLocalStorage<number[]>("favoriter", []);
+
+  function toggla(id: number) {
+    setFavoriter((prev) => toggleFavorit(prev, id));
+  }
+
+  return { favoriter, toggla };
 }

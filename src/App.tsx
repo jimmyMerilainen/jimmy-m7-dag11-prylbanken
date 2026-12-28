@@ -16,13 +16,13 @@ import HittasInte from "./pages/HittasInte.tsx";
 import { LanProvider } from "./context/LanContext.tsx";
 import { useLocalStorage } from "./hooks/useLocalStorage.ts";
 import { usePrylar } from "./hooks/usePrylar.ts";
-import { toggleFavorit } from "./utils/favoriter.ts";
 import { nastaId, tillPryl } from "./utils/validera.ts";
 import { filtreraPrylar, tomtFilter } from "./utils/filter.ts";
 import type { Filter as FilterTyp, Pryl, PrylFormular } from "./types.ts";
+import { useFavoriter } from "./hooks/useFavoriter.ts";
 
 export default function App() {
-  const [favoriter, setFavoriter] = useLocalStorage<number[]>("favoriter", []);
+  const { favoriter, toggla } = useFavoriter();
   const [filter, setFilter] = useState<FilterTyp>(tomtFilter);
   // Dag 9 · Prylar som användaren lagt ut sparas i webbläsaren (localStorage) och läggs ihop med de hämtade.
   const [egna, setEgna] = useLocalStorage<Pryl[]>("egnaPrylar", []);
@@ -32,7 +32,12 @@ export default function App() {
   function medPrylar(rita: (prylar: Pryl[]) => ReactNode) {
     if (hamtning.status === "laddar") return <Laddar />;
     if (hamtning.status === "fel") {
-      return <Felmeddelande meddelande={hamtning.meddelande} onForsokIgen={forsokIgen} />;
+      return (
+        <Felmeddelande
+          meddelande={hamtning.meddelande}
+          onForsokIgen={forsokIgen}
+        />
+      );
     }
     return rita([...hamtning.prylar, ...egna]);
   }
@@ -48,7 +53,11 @@ export default function App() {
         {synliga.length === 0 ? (
           <p>Inga prylar matchar dina filter.</p>
         ) : (
-          <Prylar prylar={synliga} favoriter={favoriter} onToggleFavorit={(id) => setFavoriter(toggleFavorit(favoriter, id))} />
+          <Prylar
+            prylar={synliga}
+            favoriter={favoriter}
+            onToggleFavorit={(id) => toggla(id)}
+          />
         )}
       </>
     );
@@ -68,11 +77,20 @@ export default function App() {
             }
           />
           {/* :id är en parameter. /prylar/3 ger id "3" */}
-          <Route path="/prylar/:id" element={medPrylar((prylar) => <PrylSida prylar={prylar} />)} />
+          <Route
+            path="/prylar/:id"
+            element={medPrylar((prylar) => (
+              <PrylSida prylar={prylar} />
+            ))}
+          />
           <Route
             path="/ny"
             element={medPrylar((prylar) => (
-              <NyPryl onSkapa={(formular: PrylFormular) => setEgna([...egna, tillPryl(formular, nastaId(prylar))])} />
+              <NyPryl
+                onSkapa={(formular: PrylFormular) =>
+                  setEgna([...egna, tillPryl(formular, nastaId(prylar))])
+                }
+              />
             ))}
           />
           <Route path="/kvitto" element={<Kvitto />} />
